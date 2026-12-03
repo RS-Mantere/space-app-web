@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Solar System Simulator</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <div id="app" role="application" aria-label="3-D view of the Solar System. Drag to orbit, scroll or pinch to zoom, double-click a body to fly to it."></div>
+    <div id="labels"></div>
+
+    <header id="timebar" class="panel">
+      <div id="date">—</div>
+      <div class="controls">
+        <button id="t-slower" title="Slower / reverse ( - )" aria-label="Slower or reverse time">⏪</button>
+        <button id="t-play" title="Play / pause ( space )" aria-label="Play or pause time">⏸</button>
+        <button id="t-faster" title="Faster ( + )" aria-label="Faster time">⏩</button>
+        <span id="speed">1 day/s</span>
+        <button id="t-now" title="Jump to the present moment">Now</button>
+        <input id="t-date" type="datetime-local" title="Jump to date (UTC)" />
+        <button id="missions-btn" class="accent" title="Replay historic missions ( M )">Missions</button>
+        <button id="lab-btn" title="Orbit lab: fly your own spacecraft ( B )">Orbit lab</button>
+        <button id="sky-btn" title="What's up tonight from your location ( K )">Sky tonight</button>
+        <button id="tour-btn" title="Guided tours ( T )">Tours</button>
+        <button id="share-btn" title="Copy a link to this exact view">Share</button>
+        <button id="rec-btn" title="Record a video of the view ( R )" aria-label="Record video">⏺</button>
+      </div>
+    </header>
+
+    <aside id="browser" class="panel">
+      <div class="brand">Solar System <span>simulator</span></div>
+      <input id="search" type="search" placeholder="Search planets, moons, spacecraft, rovers…" autocomplete="off" />
+      <div id="tree"></div>
+    </aside>
+
+    <aside id="info" class="panel hidden">
+      <button id="info-close" class="x" title="Close" aria-label="Close">×</button>
+      <div id="info-body"></div>
+    </aside>
+
+    <section id="layers" class="panel">
+      <div class="row scale">
+        <span>True</span>
+        <input id="scale" type="range" min="0" max="100" value="100" />
+        <span>Readable</span>
+      </div>
+      <div class="hint" id="scale-hint">Sizes &amp; distances compressed for readability</div>
+      <div class="toggles" id="toggles"></div>
+      <details id="sat-details">
+        <summary>Earth satellites <span id="sat-count">loading…</span></summary>
+        <div id="sat-types"></div>
+        <div class="hint" id="sat-source"></div>
+      </details>
+    </section>
+
+    <div id="help" class="panel hidden">
+      <button class="x" id="help-close" title="Close" aria-label="Close">×</button>
+      <h3>Controls</h3>
+      <ul>
+        <li><b>Drag</b> — orbit the camera</li>
+        <li><b>Scroll / pinch</b> — zoom (all the way down to the surface)</li>
+        <li><b>Click</b> a label or body — fly to it</li>
+        <li><b>Space</b> pause · <b>+ / −</b> time speed · <b>N</b> now</li>
+        <li><b>S</b> toggle true / readable scale · <b>L</b> labels · <b>O</b> orbits</li>
+        <li><b>M</b> — mission replays (Apollo, SpaceX, Artemis, Perseverance…)</li>
+        <li><b>B</b> — orbit lab · <b>K</b> — sky tonight · <b>T</b> — guided tours · <b>R</b> — record video</li>
+        <li><b>G</b> — eye-level view from a selected rover or lander (drag to look, wheel to zoom)</li>
+        <li><b>Esc</b> — exit replay / overview of the Solar System</li>
+      </ul>
+      <p class="hint">Planet positions: JPL Keplerian elements (accurate 1800–2050). Moons, small bodies and spacecraft
+        trajectories are approximate reconstructions. Earth satellites use live CelesTrak elements when available.</p>
+      <p class="hint">Planet maps: <a href="https://www.solarsystemscope.com/textures/" target="_blank" rel="noopener">Solar System Scope</a>
+        (CC BY 4.0). Moon and dwarf-planet mosaics: NASA / JPL / USGS via Wikimedia Commons. Earth: three.js examples.</p>
+    </div>
+    <section id="missions" class="panel hidden">
+      <button id="missions-close" class="x" title="Close" aria-label="Close">×</button>
+      <h3>Mission replays</h3>
+      <p class="hint">Reconstructed flights of historic missions, with real launch, burn and landing times. Pick one to watch.</p>
+      <div id="mission-list"></div>
+    </section>
+
+    <section id="lab" class="panel hidden" aria-label="Orbit lab">
+      <button id="lab-close" class="x" title="Close" aria-label="Close">×</button>
+      <h3>Orbit lab</h3>
+      <p class="hint">Your own spacecraft around Earth (two-body gravity, no Moon). Drag the <b class="node-dot">●</b> burn
+        marker along the orbit or use <i>Burn in</i>, set the Δv, and watch the orange prediction.</p>
+      <div class="lab-grid">
+        <label>Burn in <input id="lab-t" type="range" min="0" max="1000" value="0" /><output id="lab-t-o"></output></label>
+        <label>Prograde <input id="lab-pro" type="range" min="-3200" max="3200" value="0" step="1" /><output id="lab-pro-o"></output></label>
+        <label>Normal <input id="lab-nor" type="range" min="-2000" max="2000" value="0" step="1" /><output id="lab-nor-o"></output></label>
+        <label>Radial <input id="lab-rad" type="range" min="-2000" max="2000" value="0" step="1" /><output id="lab-rad-o"></output></label>
+      </div>
+      <div class="lab-presets">
+        <button data-p="circ-apo">Circularise at apoapsis</button>
+        <button data-p="circ-peri">Circularise at periapsis</button>
+        <button data-p="geo">Hohmann → GEO</button>
+        <button data-p="moon">Raise apoapsis to Moon</button>
+        <button data-p="deorbit">Deorbit</button>
+        <button data-p="plane">Plane −10°</button>
+        <button data-p="escape">Escape Earth</button>
+      </div>
+      <table class="lab-table"><thead><tr><th></th><th>Now</th><th>After burn</th></tr></thead><tbody id="lab-els"></tbody></table>
+      <div class="lab-actions">
+        <button id="lab-burn" class="accent">Execute burn</button>
+        <button id="lab-reset">Reset to 400 km ISS-like orbit</button>
+        <span id="lab-total" class="hint"></span>
+      </div>
+    </section>
+
+    <section id="sky" class="panel hidden" aria-label="Sky tonight">
+      <button id="sky-close" class="x" title="Close" aria-label="Close">×</button>
+      <h3>What's up tonight</h3>
+      <div class="sky-loc">
+        <label>Lat <input id="sky-lat" type="number" step="0.01" value="51.48" /></label>
+        <label>Lon <input id="sky-lon" type="number" step="0.01" value="0.00" /></label>
+        <button id="sky-geo" title="Use this device's location (stays in your browser)">📍 My location</button>
+      </div>
+      <p class="hint" id="sky-when"></p>
+      <div id="sky-list"></div>
+    </section>
+
+    <section id="tours" class="panel hidden" aria-label="Guided tours">
+      <button id="tours-close" class="x" title="Close" aria-label="Close">×</button>
+      <h3>Guided tours</h3>
+      <div id="tour-list"></div>
+    </section>
+    <div id="tour-card" class="panel hidden" role="dialog" aria-live="polite">
+      <div class="tc-top"><span id="tc-name"></span><span id="tc-step"></span></div>
+      <h4 id="tc-title"></h4>
+      <p id="tc-text"></p>
+      <div class="tc-nav"><button id="tc-prev">◀ Back</button><button id="tc-exit">Exit tour</button><button id="tc-next" class="accent">Next ▶</button></div>
+    </div>
+    <div id="toast" class="hidden" role="status" aria-live="polite"></div>
+
+    <section id="replay" class="panel hidden">
+      <div class="rp-top">
+        <span id="rp-name"></span>
+        <span id="rp-clock">T+ 00:00:00</span>
+        <button id="rp-exit" title="Exit replay ( Esc )">Exit</button>
+      </div>
+      <div id="rp-caption"><div id="rp-title"></div><div id="rp-text"></div></div>
+      <div class="rp-controls">
+        <button id="rp-prev" title="Previous event">⏮</button>
+        <button id="rp-play" title="Play / pause">⏸</button>
+        <button id="rp-next" title="Next event">⏭</button>
+        <div class="rp-track">
+          <input id="rp-scrub" type="range" min="0" max="1000" value="0" />
+          <div id="rp-ticks"></div>
+        </div>
+      </div>
+    </section>
+
+    <button id="help-btn" class="panel" title="Help ( H )">?</button>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
