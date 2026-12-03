@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Solar System Simulator
 
 A 3D, real-date simulation of the Solar System that runs in the browser (Three.js + Vite).
@@ -97,3 +98,4 @@ Credits: planet maps © [Solar System Scope](https://www.solarsystemscope.com/te
 star catalogue and constellation lines from [d3-celestial](https://github.com/ofrohn/d3-celestial) (BSD-3);
 spacecraft trajectories from [JPL Horizons](https://ssd.jpl.nasa.gov/horizons/);
 moon and dwarf-planet mosaics NASA/JPL/USGS via Wikimedia Commons; Earth maps from the three.js examples.
+=======
